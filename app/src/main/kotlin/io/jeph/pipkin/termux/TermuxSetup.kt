@@ -25,13 +25,13 @@ internal object TermuxSetup {
    * Pipkin isn't reopened as if setup had worked. Storage access is its own setup step.
    */
   fun fdroidCommand(packageName: String): String = inBash(
-    "{ node -e \"const [a,b]=process.versions.node.split(/[.]/).map(Number);" +
-      "process.exit(a>22||(a===22&&b>=19)?0:1)\" " +
+    """{ node -e "const [a,b]=process.versions.node.split(/[.]/).map(Number);""" +
+      """process.exit(a>22||(a===22&&b>=19)?0:1)" """ +
       "2>/dev/null || { dpkg --configure -a; yes | pkg upgrade -y && pkg install -y nodejs; }; } && " +
       "mkdir -p ~/.termux && { grep -qx allow-external-apps=true ~/.termux/termux.properties 2>/dev/null " +
       "|| echo allow-external-apps=true >> ~/.termux/termux.properties; } && termux-reload-settings " +
-      "&& echo \"Pipkin setup done\" && am start -n $packageName/${MainActivity::class.java.name} >/dev/null " +
-      "|| echo \"Pipkin setup did not finish. Check your internet connection, then paste the command again.\"",
+      """&& echo "Pipkin setup done" && am start -n $packageName/${MainActivity::class.java.name} >/dev/null """ +
+      """|| echo "Pipkin setup did not finish. Check your internet connection, then paste the command again."""",
   )
 
   /**
@@ -43,9 +43,9 @@ internal object TermuxSetup {
    * the host does.
    */
   fun requestFDroidStorage(context: Context) {
-    val command = "echo \"Pipkin: waiting for storage access. Switch back to Pipkin any time.\"; sleep 1; " +
+    val command = """echo "Pipkin: waiting for storage access. Switch back to Pipkin any time."; sleep 1; """ +
       "termux-setup-storage && " +
-      "for i in $(seq 60); do [ -w \"${'$'}{EXTERNAL_STORAGE:-/sdcard}\" ] && break; sleep 1; done; " +
+      """for i in $(seq 60); do [ -w "${'$'}{EXTERNAL_STORAGE:-/sdcard}" ] && break; sleep 1; done; """ +
       "am start -n ${context.packageName}/${MainActivity::class.java.name} >/dev/null"
     HostLauncher.runInTerminal(context, "storage", command)
     TermuxInstall.openTermux(context)

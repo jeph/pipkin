@@ -521,10 +521,10 @@ tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
 // The debug variant's tasks rather than detektMain and detektTest, so that src/debug is checked too. The variant's
 // classpath lacks the Java that AIDL generates for the :inference process's binder, which kotlinc compiles from source,
 // so detektDebug also gets javac's classes; without them it can't resolve InferenceProcess and InferenceService. The
-// plugin sets the classpath as a convention, which adding to would drop, so this sets the plugin's entries again.
+// plugin sets the libraries as a convention, which adding to would drop, so this sets the plugin's entries again.
 tasks.withType<dev.detekt.gradle.Detekt>().named { it == "detektDebug" }.configureEach {
   val kotlinCompile = tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileDebugKotlin")
-  classpath.setFrom(
+  libraries.setFrom(
     kotlinCompile.map { it.destinationDirectory },
     kotlinCompile.map { it.libraries },
     tasks.named("compileDebugJavaWithJavac"),

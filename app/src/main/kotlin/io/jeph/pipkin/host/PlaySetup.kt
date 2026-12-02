@@ -138,6 +138,8 @@ internal class SetupSession(
   }
 
   /** The line the user pastes into Termux; [TermuxSetup.inBash] runs it in bash whatever Termux's shell is. */
+  // The shell's own $ is escaped as \$ throughout; a raw string would need ${'$'} for each instead.
+  @Suppress("StringShouldBeRawString")
   fun command(port: Int): String {
     val base = "http://127.0.0.1:$port/pipkin/$sid"
     return TermuxSetup.inBash(

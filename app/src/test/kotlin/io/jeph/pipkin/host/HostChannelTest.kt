@@ -33,6 +33,8 @@ class HostChannelTest {
     scope.cancel()
   }
 
+  // The JSON has to carry a real U+2028 and CR, which a raw string can't hold.
+  @Suppress("StringShouldBeRawString")
   @Test
   fun lineSeparatorInsideStringSurvivesSplitChunks() = runBlocking {
     val (client, channel) = open()
@@ -68,6 +70,8 @@ class HostChannelTest {
     withTimeout(TIMEOUT) { channel.closed.await() }
   }
 
+  // The JSON has to carry a real CR and U+2028, which a raw string can't hold.
+  @Suppress("StringShouldBeRawString")
   @Test
   fun readerSplitsOnLfOnlyAcrossSingleByteReads() {
     val text = "{\"s\":\"a\rb\u2028\"}\r\n{}\npartial"

@@ -15,6 +15,10 @@ style:
     max: 8
   ReturnCount:
     max: 4
+  # Protocol lines, terminal escapes and line-exact test fixtures spell out \n and \t on purpose: a raw string would
+  # turn them into real line breaks and tabs that the reader can't tell apart from the code's indentation.
+  StringShouldBeRawString:
+    ignoredCharacters: ['\n', '\t']
 
 complexity:
   # Protocol parsers and the connection state machine are deliberately flat and explicit.

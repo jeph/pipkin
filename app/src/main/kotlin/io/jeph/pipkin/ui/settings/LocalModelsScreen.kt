@@ -1,9 +1,7 @@
 package io.jeph.pipkin.ui.settings
 
-import android.content.Context
 import android.icu.text.NumberFormat
 import android.text.format.Formatter
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,16 +27,12 @@ import io.jeph.pipkin.data.Preferences
 import io.jeph.pipkin.localmodel.CatalogModel
 import io.jeph.pipkin.localmodel.LocalModelRuntime
 import io.jeph.pipkin.localmodel.LocalModels
-import io.jeph.pipkin.localmodel.ModelArtifact
 import io.jeph.pipkin.localmodel.RuntimeState
 import io.jeph.pipkin.localmodel.catalog.DeviceProfile
-import io.jeph.pipkin.localmodel.catalog.DownloadFailure
 import io.jeph.pipkin.localmodel.catalog.DownloadState
 import io.jeph.pipkin.localmodel.catalog.EngineChoice
 import io.jeph.pipkin.localmodel.catalog.LocalModelCatalog
 import io.jeph.pipkin.localmodel.catalog.LocalModelSettings
-import io.jeph.pipkin.localmodel.engine.Backend
-import io.jeph.pipkin.localmodel.engine.EngineKind
 import io.jeph.pipkin.ui.chat.ConfirmDialog
 import io.jeph.pipkin.ui.components.LucideIcon
 import io.jeph.pipkin.ui.theme.PipkinTokens

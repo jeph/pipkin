@@ -74,7 +74,7 @@ class MarkdownDocumentTest {
         listOf(
           "double" to "Release #1",
           "single" to "it's #2",
-          "escaped" to "say \\\"hi\\\" #3",
+          "escaped" to """say \"hi\" #3""",
           "plain" to "issue#4",
           "apostrophe" to "don't panic",
           "list" to "it's, a #b",

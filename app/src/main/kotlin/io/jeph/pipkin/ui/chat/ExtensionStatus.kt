@@ -11,10 +11,10 @@ import java.text.Collator
 import java.util.Locale
 
 /** A CSI escape: its parameters and final byte. Only SGR (`m`) styles text; the rest is dropped. */
-private val CSI = Regex("\u001B\\[([0-?]*)[ -/]*([@-~])")
+private val CSI = Regex("""\u001B\[([0-?]*)[ -/]*([@-~])""")
 
 /** An OSC escape such as a hyperlink, ended by BEL or ST; dropped. */
-private val OSC = Regex("\u001B\\][^\u0007\u001B]*(?:\u0007|\u001B\\\\)?")
+private val OSC = Regex("""\u001B\][^\u0007\u001B]*(?:\u0007|\u001B\\)?""")
 
 /** The steps of the xterm 256-color cube. */
 private val CUBE = intArrayOf(0, 95, 135, 175, 215, 255)

@@ -2,7 +2,6 @@ package io.jeph.pipkin.agent
 
 import io.jeph.pipkin.agent.TimelineItem.AssistantText
 import io.jeph.pipkin.agent.TimelineItem.ExitBanner
-import io.jeph.pipkin.agent.TimelineItem.ExtensionNotice
 import io.jeph.pipkin.agent.TimelineItem.Notice
 import io.jeph.pipkin.agent.TimelineItem.Thinking
 import io.jeph.pipkin.agent.TimelineItem.ToolCall
@@ -267,7 +266,11 @@ class ChatTimelineTest {
 
   @Test
   fun expandedSkillShowsAsTheTypedCommand() {
-    val block = "<skill name=\"haiku\" location=\"/sdcard/.pipkin/pi/skills/haiku/SKILL.md\">\nWrite one.\n</skill>"
+    val block = """
+      <skill name="haiku" location="/sdcard/.pipkin/pi/skills/haiku/SKILL.md">
+      Write one.
+      </skill>
+    """.trimIndent()
     val messages = JSONArray()
       .put(JSONObject().put("role", "user").put("timestamp", 5).put("content", "$block\n\nthe sea\nat dawn"))
       .put(JSONObject().put("role", "user").put("timestamp", 6).put("content", block))

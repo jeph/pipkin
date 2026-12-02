@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,7 +60,6 @@ import io.jeph.pipkin.agent.TimelineItem
 import io.jeph.pipkin.agent.TimelineState
 import io.jeph.pipkin.agent.text
 import io.jeph.pipkin.ui.components.LoadingPill
-import io.jeph.pipkin.ui.components.LucideIcon
 import io.jeph.pipkin.ui.components.MarkdownCache
 import io.jeph.pipkin.ui.components.PillButton
 import io.jeph.pipkin.ui.components.RoundIconButton
