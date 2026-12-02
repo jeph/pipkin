@@ -3,9 +3,10 @@ import Icon, { type IconName } from "../components/Icon.astro";
 import Logo from "../components/Logo.astro";
 import Nav from "../components/Nav.astro";
 import PhoneDemo from "../components/PhoneDemo.astro";
+import PlayBadge from "../components/PlayBadge.astro";
 import Screenshot from "../components/Screenshot.astro";
 import Base from "../layouts/Base.astro";
-import { GITHUB_URL, PI_URL, TERMUX_URL } from "../site";
+import { GITHUB_URL, PI_URL, PLAY_STORE_URL, TERMUX_URL } from "../site";
 
 
 const title = "Pipkin: a coding agent that lives on your Android phone";
@@ -87,6 +88,7 @@ const structuredData = [
     operatingSystem: "Android 10 or later",
     softwareRequirements: "Termux",
     url: new URL("/", Astro.site).href,
+    installUrl: PLAY_STORE_URL,
     image: new URL("/og.png", Astro.site).href,
   },
   {
@@ -117,8 +119,8 @@ const structuredData = [
           files, and checks its own work, all on your phone. No remotely running computer required.
         </p>
         <div class="actions intro" style="--i: 3">
-          <a class="button button-primary" href={GITHUB_URL} rel="noopener">View on GitHub</a>
-          <a class="button button-quiet" href="#features">See what it does</a>
+          <PlayBadge />
+          <a class="button button-quiet" href={GITHUB_URL} rel="noopener">View on GitHub</a>
         </div>
       </div>
       <div class="hero-demo intro" style="--i: 2">
@@ -307,7 +309,10 @@ Setting up git ...</span>
     <section class="closing container" aria-labelledby="closing-title" data-reveal>
       <span class="closing-mark"><Logo size={56} simmer /></span>
       <h2 id="closing-title">Your next project fits in your pocket.</h2>
-      <a class="button button-primary" href={GITHUB_URL} rel="noopener">View on GitHub</a>
+      <div class="closing-actions">
+        <PlayBadge />
+        <a class="button button-quiet" href={GITHUB_URL} rel="noopener">View on GitHub</a>
+      </div>
     </section>
   </main>
 
@@ -319,6 +324,7 @@ Setting up git ...</span>
       </a>
       <nav class="footer-links" aria-label="Footer">
         <a href="/docs/">Docs</a>
+        <a href={PLAY_STORE_URL} rel="noopener">Google Play</a>
         <a href={GITHUB_URL} rel="noopener">GitHub</a>
         <a href={PI_URL} rel="noopener">Pi</a>
         <a href={TERMUX_URL} rel="noopener">Termux</a>
@@ -367,7 +373,8 @@ Setting up git ...</span>
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    align-items: center;
+    gap: 14px;
     margin-top: 32px;
   }
 
@@ -739,6 +746,15 @@ Setting up git ...</span>
     font-size: clamp(30px, 4vw, 46px);
   }
 
+  .closing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 6px;
+  }
+
   /* Footer */
   .footer {
     border-top: 1px solid var(--border);
@@ -766,7 +782,8 @@ Setting up git ...</span>
 
   .footer-links {
     display: flex;
-    gap: 22px;
+    flex-wrap: wrap;
+    gap: 14px 22px;
   }
 
   .footer-links a {

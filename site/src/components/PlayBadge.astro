@@ -1,0 +1,33 @@
+---
+import { PLAY_STORE_URL } from "../site";
+---
+
+<a class="play-badge" href={PLAY_STORE_URL} rel="noopener">
+  <img src="/google-play-badge.svg" alt="Get it on Google Play" width="155" height="46" />
+</a>
+
+<style>
+  .play-badge {
+    display: inline-flex;
+    align-items: center;
+    line-height: 0;
+    border-radius: 6px;
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s var(--ease-out);
+  }
+
+  .play-badge:hover {
+    opacity: 0.9;
+  }
+
+  .play-badge:active {
+    transform: scale(0.98);
+  }
+
+  .play-badge img {
+    display: block;
+    height: 46px;
+    width: auto;
+  }
+</style>

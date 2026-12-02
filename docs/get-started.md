@@ -14,7 +14,11 @@ Setup takes a few minutes, and Pipkin does most of it for you. It checks off eac
 
 ## Install Pipkin
 
-[Download the latest APK](https://github.com/jeph/pipkin/releases/latest) from the releases page on your phone and open it to install. Android asks you to allow installs from your browser or file manager the first time. Later releases install over it as updates and keep your chats and settings.
+<a class="play-badge" href="https://play.google.com/store/apps/details?id=io.jeph.pipkin" rel="noopener">
+  <img src="/google-play-badge.svg" alt="Get it on Google Play" width="162" height="48" />
+</a>
+
+Install Pipkin from [Google Play](https://play.google.com/store/apps/details?id=io.jeph.pipkin) for automatic updates, or [download the latest APK](https://github.com/jeph/pipkin/releases/latest) from the releases page on your phone and open it to install. When installing the APK directly, Android asks you to allow installs from your browser or file manager the first time. Google Play and GitHub releases use the same signing key, so updates from either install over the other and keep your chats and settings.
 
 ### Build from source
 

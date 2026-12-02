@@ -213,3 +213,11 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+== Google Play badge ==
+
+Google Play and the Google Play logo are trademarks of Google LLC.
+The "Get it on Google Play" badge is official artwork from Google Partner
+Marketing Hub, used under Google Play's badge guidelines:
+https://play.google.com/intl/en_us/badges/

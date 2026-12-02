@@ -14,6 +14,12 @@
   <a href="https://pipkin.jeph.io">Website</a> · <a href="https://pipkin.jeph.io/docs/">Docs</a>
 </p>
 
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=io.jeph.pipkin">
+    <img src="site/public/google-play-badge.svg" alt="Get it on Google Play" height="54">
+  </a>
+</p>
+
 **Pipkin** is a native Android app for agentic coding. Tell it what to build or fix, and it reads your
 code, runs commands, edits files, and checks its own work, all on your phone. It's built on the
 [Pi](https://pi.dev) agent harness and runs in [Termux](https://termux.dev), so there's no laptop or
@@ -88,7 +94,19 @@ your code, and every command it runs on the phone itself:
 
 ## Installation
 
-### Download a release
+### Google Play
+
+<p>
+  <a href="https://play.google.com/store/apps/details?id=io.jeph.pipkin">
+    <img src="site/public/google-play-badge.svg" alt="Get it on Google Play" height="54">
+  </a>
+</p>
+
+Install Pipkin from [Google Play](https://play.google.com/store/apps/details?id=io.jeph.pipkin) for
+automatic updates. It is signed with the same release key as the GitHub APK, so you can switch
+between the two without losing your chats or settings.
+
+### Download an APK
 
 [Download the latest APK](https://github.com/jeph/pipkin/releases/latest) from the releases page on
 your phone and open it to install. Android asks you to allow installs from your browser or file

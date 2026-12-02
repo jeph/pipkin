@@ -34,3 +34,17 @@ h1#_top,
   font-weight: 800;
   letter-spacing: -0.02em;
 }
+
+.sl-markdown-content .play-badge {
+  display: inline-flex;
+  margin-block: 1rem 0.75rem;
+  line-height: 0;
+  border-radius: 6px;
+}
+
+.sl-markdown-content .play-badge img {
+  display: block;
+  height: 48px;
+  width: auto;
+  margin: 0;
+}
