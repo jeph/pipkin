@@ -96,47 +96,6 @@ kbd {
   text-transform: uppercase;
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 0 20px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-family: var(--sans);
-  font-size: 16px;
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s var(--ease-out);
-}
-
-.button:active {
-  transform: scale(0.98);
-}
-
-.button-primary {
-  background: var(--accent);
-  color: var(--accent-fg);
-}
-
-.button-primary:hover {
-  background: color-mix(in srgb, var(--accent) 88%, black);
-}
-
-.button-quiet {
-  border-color: var(--border-strong);
-  color: var(--fg);
-}
-
-.button-quiet:hover {
-  background: var(--surface-2);
-}
-
 /* Sections fade up once as they scroll in. Without JavaScript, or with reduced motion, they simply show. */
 @media (prefers-reduced-motion: no-preference) {
   .js [data-reveal] {

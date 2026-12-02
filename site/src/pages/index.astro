@@ -1,4 +1,5 @@
 ---
+import GitHubBadge from "../components/GitHubBadge.astro";
 import Icon, { type IconName } from "../components/Icon.astro";
 import Logo from "../components/Logo.astro";
 import Nav from "../components/Nav.astro";
@@ -120,7 +121,7 @@ const structuredData = [
         </p>
         <div class="actions intro" style="--i: 3">
           <PlayBadge />
-          <a class="button button-quiet" href={GITHUB_URL} rel="noopener">View on GitHub</a>
+          <GitHubBadge />
         </div>
       </div>
       <div class="hero-demo intro" style="--i: 2">
@@ -311,7 +312,7 @@ Setting up git ...</span>
       <h2 id="closing-title">Your next project fits in your pocket.</h2>
       <div class="closing-actions">
         <PlayBadge />
-        <a class="button button-quiet" href={GITHUB_URL} rel="noopener">View on GitHub</a>
+        <GitHubBadge />
       </div>
     </section>
   </main>
