@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.core.net.toUri
 import io.jeph.pipkin.termux.TermuxIdentity
 import io.jeph.pipkin.termux.TermuxInstall
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -41,10 +42,12 @@ internal object HostLauncher {
   private const val INTERRUPTED_RETRIES = 2
   private const val RETRY_DELAY_MILLIS = 300L
 
+  private class HostBundle(val hash: String, val pieces: List<String>)
+
   private val random = SecureRandom()
 
   @Volatile
-  private var hostScript: List<String>? = null
+  private var hostBundle: HostBundle? = null
 
   /**
    * Retries a launch that Termux cancelled while stopping its service (its last command just exited);
@@ -93,9 +96,12 @@ internal object HostLauncher {
     }
   }
 
-  /** `bash` arguments for one host: [BOOTSTRAP], `<mode> <port>`, then the host script in pieces. */
-  private fun arguments(context: Context, mode: String, port: Int): List<String> =
-    listOf("--noprofile", "--norc", "-c", BOOTSTRAP, "pipkin-host", mode, port.toString()) + script(context)
+  /** `bash` arguments for one host: [BOOTSTRAP], `<mode> <port> <hash>`, then the host script in pieces. */
+  private fun arguments(context: Context, mode: String, port: Int): List<String> {
+    val bundle = bundle(context)
+    return listOf("--noprofile", "--norc", "-c", BOOTSTRAP, "pipkin-host", mode, port.toString(), bundle.hash) +
+      bundle.pieces
+  }
 
   /** Termux reports the command's exit to [HostResultReceiver] through a one-shot PendingIntent. */
   private fun runCommand(
@@ -169,11 +175,12 @@ internal object HostLauncher {
     }
   }
 
-  /** The host script in the pieces it travels in, joined again by [BOOTSTRAP]. */
-  private fun script(context: Context): List<String> {
-    hostScript?.let { return it }
+  /** The host script's SHA-256 and the pieces it travels in, joined again by [BOOTSTRAP]. */
+  private fun bundle(context: Context): HostBundle {
+    hostBundle?.let { return it }
     val text = context.assets.open(HOST_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
     check(text.length <= SCRIPT_UNIT_LIMIT) { "$HOST_ASSET exceeds the Intent size limit" }
+    val hash = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)).toHexString()
     val pieces = buildList {
       var start = 0
       while (start < text.length) {
@@ -184,12 +191,11 @@ internal object HostLauncher {
         start = end
       }
     }
-    hostScript = pieces
-    return pieces
+    return HostBundle(hash, pieces).also { hostBundle = it }
   }
 
   /**
-   * `<mode> <port>` for `host.mjs`, then the host script in pieces; the token is the one stdin line.
+   * `<mode> <port> <hash>` for `host.mjs`, then the host script in pieces; the token is the one stdin line.
    * Exit codes: 70 Termux env, 72 node missing, 73 node too old, 74 npm missing, 80 token missing.
    */
   private val BOOTSTRAP = $$$"""
@@ -199,20 +205,29 @@ internal object HostLauncher {
     [ -n "$PIPKIN_TOKEN" ] || exit 80
     export PIPKIN_TOKEN
     exec </dev/null
-    command -v node >/dev/null 2>&1 || exit 72
-    node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=19)?0:1)' || exit 73
+    node_bin=$(command -v node) || exit 72
     command -v npm >/dev/null 2>&1 || exit 74
     export PIPKIN_ROOT="$HOME/.local/share/$$${TermuxBuild.NAME}"
     export PI_CODING_AGENT_DIR="$HOME/.$$${TermuxBuild.NAME}/pi"
-    mkdir -p "$PIPKIN_ROOT" "$PI_CODING_AGENT_DIR"
+    [ -d "$PIPKIN_ROOT" ] && [ -d "$PI_CODING_AGENT_DIR" ] || mkdir -p "$PIPKIN_ROOT" "$PI_CODING_AGENT_DIR"
+    ok="$PIPKIN_ROOT/.node-ok"
+    if [ ! -f "$ok" ] || [ "$node_bin" -nt "$ok" ]; then
+      node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=19)?0:1)' || exit 73
+      : > "$ok"
+    fi
     mode=$1
     port=$2
-    shift 2
+    hash=$3
+    shift 3
     host="$PIPKIN_ROOT/host.mjs"
-    # cmp stops reading at the first difference, which would make printf report a broken pipe.
-    if [ ! -f "$host" ] || ! printf '%s' "$@" 2>/dev/null | cmp -s - "$host"; then
+    host_hash="$PIPKIN_ROOT/host.mjs.sha256"
+    cur=""
+    [ -f "$host_hash" ] && IFS= read -r cur < "$host_hash" || true
+    if [ ! -f "$host" ] || [ "$cur" != "$hash" ]; then
       printf '%s' "$@" > "$host.$$.tmp" && mv -f "$host.$$.tmp" "$host"
+      printf '%s\n' "$hash" > "$host_hash.$$.tmp" && mv -f "$host_hash.$$.tmp" "$host_hash"
     fi
+    export NODE_COMPILE_CACHE="${NODE_COMPILE_CACHE:-$PIPKIN_ROOT/compile-cache}"
     exec node "$host" "$mode" "$port"
   """.trimIndent()
 }

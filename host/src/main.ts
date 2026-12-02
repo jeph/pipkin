@@ -1,6 +1,8 @@
+import { rm } from "node:fs/promises";
 import { connect } from "node:net";
+import { join } from "node:path";
 import { Connection } from "./connection.js";
-import { installedPiVersion, grantedSharedStorage, readHostEnv } from "./env.js";
+import { grantedSharedStorage, installedPiVersion, nodeVersionSupported, readHostEnv } from "./env.js";
 import { isObject, type JsonObject } from "./framing.js";
 import { failure, type ModeContext } from "./mode.js";
 import { createBackup, restoreBackup } from "./modes/backups.js";
@@ -25,6 +27,7 @@ const ABORT_GRACE_MS = 5000;
 
 const EXIT_USAGE = 64;
 const EXIT_NO_REQUEST = 2;
+const EXIT_NODE_TOO_OLD = 73;
 
 /** Runs a non-rpc mode and reports its outcome as the single `pipkin_result` line. */
 async function respond(ctx: ModeContext, run: (ctx: ModeContext) => Promise<JsonObject>): Promise<void> {
@@ -55,19 +58,24 @@ async function main(): Promise<void> {
     process.stderr.write("usage: PIPKIN_TOKEN=… PIPKIN_ROOT=… PI_CODING_AGENT_DIR=… PREFIX=… host.mjs <mode> <port>\n");
     process.exit(EXIT_USAGE);
   }
+  if (!nodeVersionSupported(process.versions.node)) {
+    await rm(join(env.root, ".node-ok"), { force: true }).catch(() => undefined);
+    process.exit(EXIT_NODE_TOO_OLD);
+  }
 
   const socket = connect({ host: "127.0.0.1", port, allowHalfOpen: true });
   const conn = new Connection(socket);
+  const [piVersion, sharedStorage] = await Promise.all([installedPiVersion(env.root), grantedSharedStorage(env)]);
   conn.send({
     type: "pipkin_hello",
     protocol: PROTOCOL,
     token: env.token,
     mode,
-    piVersion: await installedPiVersion(env.root),
+    piVersion,
     nodeVersion: process.versions.node,
     configDir: env.configDir,
     home: env.home,
-    sharedStorage: (await grantedSharedStorage(env)) !== null,
+    sharedStorage: sharedStorage !== null,
   });
 
   const request = await conn.firstMessage(mode === "rpc", REQUEST_TIMEOUT_MS);

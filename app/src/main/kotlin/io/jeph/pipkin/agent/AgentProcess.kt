@@ -19,8 +19,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -577,8 +579,9 @@ internal class AgentProcess(
     // Off the main thread: a streamed reply delivers dozens of events a second.
     processScope.launch(Dispatchers.Default) { read(current) }
     return try {
-      applyState(current.rpc.call("get_state"))
-      seedTimeline(current.rpc.call("get_messages").optJSONArray("messages") ?: JSONArray())
+      val (state, messages) = current.rpc.fetchInitialState()
+      applyState(state)
+      seedTimeline(messages)
       stateFlow.value = AgentProcessState.Ready
       refreshContextUsage()
       null
@@ -898,6 +901,13 @@ internal class AgentProcess(
     const val RESYNC_TIMEOUT_MILLIS = 15_000L
     const val AUTO_RECONNECT_INTERVAL_MILLIS = 60_000L
   }
+}
+
+/** Pipelines `get_state` and `get_messages` together so startup pays one round trip instead of two. */
+private suspend fun RpcClient.fetchInitialState(): Pair<JSONObject, JSONArray> = coroutineScope {
+  val state = async { call("get_state") }
+  val messages = async { call("get_messages") }
+  state.await() to (messages.await().optJSONArray("messages") ?: JSONArray())
 }
 
 /** The `message` and `images` of Pi's `prompt` and `steer`. */

@@ -11,7 +11,7 @@ import {
   HELLO_TOPIC,
   OutputMerger,
 } from "../channel.js";
-import { folderNotFound, HostError, installedPiVersion, loadPi, piEntry, piInstallComplete } from "../env.js";
+import { compileCacheDir, ensureJitiCacheDir, folderNotFound, HostError, installedPiVersion, loadPi, piEntry, piInstallComplete } from "../env.js";
 import { isObject } from "../framing.js";
 import type { ModeContext } from "../mode.js";
 import { nullableStringParam, stringParam } from "../params.js";
@@ -156,7 +156,17 @@ export async function rpc(ctx: ModeContext): Promise<void> {
   const expectedVersion = stringParam(ctx.params, "expectedVersion");
   const packageJson = stringParam(ctx.params, "packageJson");
   const pipkinExtensions = pipkinExtensionFingerprintsParam(ctx.params);
-  const installed = await installedPiVersion(ctx.env.root);
+  const [installed, installedPackageJson, installComplete, extensionFiles, isDirectory, configLocked] = await Promise.all([
+    installedPiVersion(ctx.env.root),
+    readFile(join(ctx.env.root, "pi", "package.json"), "utf8").catch(() => null),
+    piInstallComplete(ctx.env.root),
+    installedPipkinExtensionFiles(ctx.env.root, pipkinExtensions),
+    stat(cwd).then(
+      (stats) => stats.isDirectory(),
+      () => false,
+    ),
+    isConfigLocked(ctx.env),
+  ]);
   if (installed !== expectedVersion) {
     const refusal =
       installed === null
@@ -172,24 +182,18 @@ export async function rpc(ctx: ModeContext): Promise<void> {
     return;
   }
   // The runtime's packages and Pipkin's extensions can change while Pi's version stays put; ensure installs both.
-  const installedPackageJson = await readFile(join(ctx.env.root, "pi", "package.json"), "utf8").catch(() => null);
   if (installedPackageJson !== packageJson) {
     fail(ctx, new HostError("pi_version", "The agent's packages are out of date", { key: "agent_packages_outdated" }));
     return;
   }
-  if (!(await piInstallComplete(ctx.env.root))) {
+  if (!installComplete) {
     fail(ctx, new HostError("pi_version", "The agent's install is incomplete", { key: "agent_install_incomplete" }));
     return;
   }
-  const extensionFiles = await installedPipkinExtensionFiles(ctx.env.root, pipkinExtensions);
   if (extensionFiles === null) {
     fail(ctx, new HostError("pi_version", "The agent's bundled extensions are out of date", { key: "agent_extensions_outdated" }));
     return;
   }
-  const isDirectory = await stat(cwd).then(
-    (stats) => stats.isDirectory(),
-    () => false,
-  );
   if (!isDirectory) {
     fail(ctx, folderNotFound("cwd_missing", cwd));
     return;
@@ -201,16 +205,23 @@ export async function rpc(ctx: ModeContext): Promise<void> {
   }
   // A restore swaps the configuration while it holds the lock, and an extension update rewrites the packages Pi loads;
   // Pi must start on one side of the change or the other.
-  if (await isConfigLocked(ctx.env)) {
+  if (configLocked) {
     fail(ctx, configBusy());
     return;
   }
 
-  const args = [await piEntry(ctx.env.root), "--mode", "rpc"];
+  const [entry, settings, sessionEnv] = await Promise.all([
+    piEntry(ctx.env.root),
+    readGlobalSettings(ctx.env.configDir).then(async (loaded) => {
+      await defaultSteeringToAll(ctx, loaded);
+      return loaded;
+    }),
+    termuxSessionEnv(ctx.env),
+    pipkinExtensions.some(({ name }) => name === WEB_ACCESS_EXTENSION) ? defaultWebToolsToEager(ctx.env.configDir) : Promise.resolve(),
+    ensureJitiCacheDir(ctx.env.root),
+  ]);
+  const args = [entry, "--mode", "rpc"];
   if (sessionPath !== null) args.push("--session", sessionPath);
-  if (pipkinExtensions.some(({ name }) => name === WEB_ACCESS_EXTENSION)) await defaultWebToolsToEager(ctx.env.configDir);
-  const settings = await readGlobalSettings(ctx.env.configDir);
-  await defaultSteeringToAll(ctx, settings);
   // Pi exits when two copies of one extension register the same tools, so pi-web-access from npm replaces Pipkin's copy.
   const replacedByNpm = userNpmPackages(settings).has(WEB_ACCESS_NPM_PACKAGE);
   for (const { name, path } of extensionFiles) {
@@ -219,7 +230,10 @@ export async function rpc(ctx: ModeContext): Promise<void> {
   // Last, so it turns grep, find and ls off after every other extension set up its tools.
   if (remote !== null) args.push("--extension", remote.extension);
   args.push("--append-system-prompt", remote === null ? SYSTEM_APPEND : remote.prompt);
-  const env = await termuxSessionEnv(ctx.env);
+  const env: NodeJS.ProcessEnv =
+    sessionEnv.NODE_COMPILE_CACHE !== undefined || sessionEnv.NODE_DISABLE_COMPILE_CACHE !== undefined
+      ? sessionEnv
+      : { ...sessionEnv, NODE_COMPILE_CACHE: compileCacheDir(ctx.env.root) };
   // The channel socket goes last, at CHANNEL_FD; Pi hands none of its fds past stderr to the commands it runs.
   const child = spawn(process.execPath, args, { cwd, env, stdio: ["pipe", "pipe", "pipe", "pipe"] });
   const channel = child.stdio[CHANNEL_FD] as Socket;

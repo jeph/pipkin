@@ -36,7 +36,13 @@ async function flood(bytes, done) {
 }
 
 process.stderr.write("fake-pi ready\n");
-const REPORTED_ENV = ["PIPKIN_TOKEN", "PIPKIN_ROOT", "PI_CODING_AGENT_DIR", "SESSION_VAR"];
+const REPORTED_ENV = [
+  "PIPKIN_TOKEN",
+  "PIPKIN_ROOT",
+  "PI_CODING_AGENT_DIR",
+  "SESSION_VAR",
+  ...(process.env.FAKE_PI_EXTRA_ENV ? process.env.FAKE_PI_EXTRA_ENV.split(",") : []),
+];
 const env = Object.fromEntries(REPORTED_ENV.filter((name) => name in process.env).map((name) => [name, process.env[name]]));
 process.stdout.write(`${JSON.stringify({ type: "ready", argv: process.argv.slice(2), cwd: process.cwd(), env })}\n`);
 

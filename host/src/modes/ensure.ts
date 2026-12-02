@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
-import { HostError, installedPiVersion, piInstallComplete, piInstallingMarker } from "../env.js";
+import { compileCacheDir, ensureJitiCacheDir, HostError, installedPiVersion, piInstallComplete, piInstallingMarker } from "../env.js";
 import type { JsonObject } from "../framing.js";
 import { type InstallLock, withInstallLock } from "../install-lock.js";
 import type { ModeContext } from "../mode.js";
@@ -120,9 +120,10 @@ export async function ensure(ctx: ModeContext): Promise<JsonObject> {
     await writeFile(packageJsonPath, packageJson);
     await writeFile(lockPath, packageLock);
     await npmCi(ctx, piDir, lock);
+    await rm(compileCacheDir(ctx.env.root), { recursive: true, force: true });
     await rm(marker, { force: true });
   });
-  await installPipkinExtensions(ctx.env.root, pipkinExtensions);
+  await Promise.all([installPipkinExtensions(ctx.env.root, pipkinExtensions), ensureJitiCacheDir(ctx.env.root)]);
   // Remote hosts are secondary here: a hosts file that can't be read mustn't keep local chats from starting.
   await refreshSshConfig(remotePaths(ctx.env.configDir, ctx.env.prefix, ctx.env.home)).catch((error: unknown) => {
     process.stderr.write(`pipkin-host ensure: couldn't rewrite ssh/config: ${String(error)}\n`);

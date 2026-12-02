@@ -1,14 +1,38 @@
 import type * as PiModule from "@earendil-works/pi-coding-agent";
 import { constants } from "node:fs";
-import { access, readFile, realpath } from "node:fs/promises";
+import { access, mkdir, readFile, realpath } from "node:fs/promises";
 import os from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isObject } from "./framing.js";
 
 export const PI_PACKAGE = "@earendil-works/pi-coding-agent";
+export const MIN_NODE_MAJOR = 22;
+export const MIN_NODE_MINOR = 19;
 
 export type PiSdk = typeof PiModule;
+
+/** Whether [version] (`process.versions.node`) meets the minimum Node version Pipkin requires. */
+export function nodeVersionSupported(version: string): boolean {
+  const [major = 0, minor = 0] = version.split(".").map(Number);
+  return major > MIN_NODE_MAJOR || (major === MIN_NODE_MAJOR && minor >= MIN_NODE_MINOR);
+}
+
+/** Persistent V8 compile cache under `$PIPKIN_ROOT`, surviving Termux wiping `$TMPDIR` when its service stops. */
+export function compileCacheDir(root: string): string {
+  return join(root, "compile-cache");
+}
+
+/**
+ * Pi's bundled `jiti` puts its transpilation cache in `../node_modules/.cache/jiti` next to the calling chunk when
+ * that `node_modules` folder exists, otherwise in `$TMPDIR/jiti`, which Termux wipes on service stop. Creating that
+ * folder keeps bundled and user extensions cached across restarts, and `npm ci` clears it on Pi upgrades.
+ */
+export async function ensureJitiCacheDir(root: string): Promise<void> {
+  const chunksDir = join(piPackageDir(root), "dist", "bundle", "chunks");
+  if (!(await exists(chunksDir))) return;
+  await mkdir(join(chunksDir, "node_modules"), { recursive: true }).catch(() => undefined);
+}
 
 /** Values the Termux bootstrap exports before exec'ing node. */
 export interface HostEnv {

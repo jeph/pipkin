@@ -265,5 +265,20 @@ describe("ensure mode", () => {
       expect(await install).toMatchObject({ ok: true });
       expect(await npmRuns()).toBe(1);
     });
+
+    it("prepares jiti's cache folder and clears the V8 compile cache on reinstall", async () => {
+      const chunksDir = path.join(piDir(dirs), "dist/bundle/chunks");
+      await mkdir(chunksDir, { recursive: true });
+      const cacheDir = path.join(dirs.root, "compile-cache");
+      await mkdir(cacheDir, { recursive: true });
+      await writeFile(path.join(cacheDir, "stale"), "old");
+
+      expect(await ensure()).toMatchObject({ ok: true });
+      expect(await readdir(chunksDir)).toContain("node_modules");
+      expect(await readdir(cacheDir)).toContain("stale");
+
+      expect(await ensureWithNpm({ reinstall: true })).toMatchObject({ ok: true });
+      expect(await readdir(dirs.root)).not.toContain("compile-cache");
+    });
   });
 });

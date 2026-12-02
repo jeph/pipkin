@@ -462,6 +462,63 @@ describe("rpc mode", () => {
     await run.exited;
   });
 
+  it("caches the Termux session environment until a startup file changes, and never caches a failed capture", async () => {
+    const calls = path.join(dirs.base, "login-calls");
+    const bashrc = path.join(dirs.home, ".bashrc");
+    await writeFile(bashrc, "export SESSION_VAR=first\n");
+    await writeLogin(dirs, `echo run >> "${calls}"\n. "${bashrc}"`);
+
+    const open = async () => {
+      const { run } = await startHost("rpc", dirs);
+      await run.next();
+      run.send({ type: "pipkin_request", params: { cwd: dirs.home, sessionPath: null, expectedVersion: PI_VERSION, packageJson: PACKAGE_JSON, pipkinExtensions: [] } });
+      const ready = await run.next();
+      run.socket.end();
+      await run.exited;
+      return ready;
+    };
+
+    expect(await open()).toMatchObject({ type: "ready", env: { SESSION_VAR: "first" } });
+    expect(await open()).toMatchObject({ type: "ready", env: { SESSION_VAR: "first" } });
+    expect((await readFile(calls, "utf8")).trim().split("\n")).toHaveLength(1);
+
+    await writeFile(bashrc, "export SESSION_VAR=updated-value\n");
+    expect(await open()).toMatchObject({ type: "ready", env: { SESSION_VAR: "updated-value" } });
+    expect((await readFile(calls, "utf8")).trim().split("\n")).toHaveLength(2);
+
+    await writeLogin(dirs, `echo fail >> "${calls}"\nexit 1`);
+    expect(await open()).toMatchObject({ type: "ready", env: { PI_CODING_AGENT_DIR: dirs.configDir } });
+    expect(await open()).toMatchObject({ type: "ready", env: { PI_CODING_AGENT_DIR: dirs.configDir } });
+    expect((await readFile(calls, "utf8")).trim().split("\n")).toHaveLength(4);
+  });
+
+  it("gives Pi a persistent V8 compile cache unless configured or disabled, and prepares jiti's cache folder", async () => {
+    const chunksDir = path.join(piDir(dirs), "dist/bundle/chunks");
+    await mkdir(chunksDir, { recursive: true });
+    const startWith = async (extraEnv: Record<string, string>) => {
+      const { run } = await startHost("rpc", dirs, { FAKE_PI_EXTRA_ENV: "NODE_COMPILE_CACHE", ...extraEnv });
+      await run.next();
+      run.send({ type: "pipkin_request", params: { cwd: dirs.home, sessionPath: null, expectedVersion: PI_VERSION, packageJson: PACKAGE_JSON, pipkinExtensions: [] } });
+      const ready = await run.next();
+      run.socket.end();
+      await run.exited;
+      return ready;
+    };
+
+    expect(await startWith({})).toMatchObject({
+      type: "ready",
+      env: { NODE_COMPILE_CACHE: path.join(dirs.root, "compile-cache") },
+    });
+    await expect(access(path.join(chunksDir, "node_modules"))).resolves.toBeUndefined();
+
+    expect(await startWith({ NODE_COMPILE_CACHE: "/custom/cache" })).toMatchObject({
+      type: "ready",
+      env: { NODE_COMPILE_CACHE: "/custom/cache" },
+    });
+    const disabled = await startWith({ NODE_DISABLE_COMPILE_CACHE: "1" });
+    expect((disabled?.env as Record<string, unknown> | undefined)?.NODE_COMPILE_CACHE).toBeUndefined();
+  });
+
   it("reports a missing working directory", async () => {
     const { run } = await startHost("rpc", dirs);
     await run.next();
