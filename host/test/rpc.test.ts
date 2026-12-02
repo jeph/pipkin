@@ -462,11 +462,12 @@ describe("rpc mode", () => {
     await run.exited;
   });
 
-  it("caches the Termux session environment until a startup file changes, and never caches a failed capture", async () => {
-    const calls = path.join(dirs.base, "login-calls");
+  it("picks up changes in files sourced by startup files on the next chat", async () => {
+    const secrets = path.join(dirs.home, ".secrets");
     const bashrc = path.join(dirs.home, ".bashrc");
-    await writeFile(bashrc, "export SESSION_VAR=first\n");
-    await writeLogin(dirs, `echo run >> "${calls}"\n. "${bashrc}"`);
+    await writeFile(secrets, "export SESSION_VAR=first-secret\n");
+    await writeFile(bashrc, `. "${secrets}"\n`);
+    await writeLogin(dirs, `. "${bashrc}"`);
 
     const open = async () => {
       const { run } = await startHost("rpc", dirs);
@@ -478,18 +479,9 @@ describe("rpc mode", () => {
       return ready;
     };
 
-    expect(await open()).toMatchObject({ type: "ready", env: { SESSION_VAR: "first" } });
-    expect(await open()).toMatchObject({ type: "ready", env: { SESSION_VAR: "first" } });
-    expect((await readFile(calls, "utf8")).trim().split("\n")).toHaveLength(1);
-
-    await writeFile(bashrc, "export SESSION_VAR=updated-value\n");
-    expect(await open()).toMatchObject({ type: "ready", env: { SESSION_VAR: "updated-value" } });
-    expect((await readFile(calls, "utf8")).trim().split("\n")).toHaveLength(2);
-
-    await writeLogin(dirs, `echo fail >> "${calls}"\nexit 1`);
-    expect(await open()).toMatchObject({ type: "ready", env: { PI_CODING_AGENT_DIR: dirs.configDir } });
-    expect(await open()).toMatchObject({ type: "ready", env: { PI_CODING_AGENT_DIR: dirs.configDir } });
-    expect((await readFile(calls, "utf8")).trim().split("\n")).toHaveLength(4);
+    expect(await open()).toMatchObject({ type: "ready", env: { SESSION_VAR: "first-secret" } });
+    await writeFile(secrets, "export SESSION_VAR=rotated-secret\n");
+    expect(await open()).toMatchObject({ type: "ready", env: { SESSION_VAR: "rotated-secret" } });
   });
 
   it("gives Pi a persistent V8 compile cache unless configured or disabled, and prepares jiti's cache folder", async () => {
