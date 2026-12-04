@@ -5,7 +5,7 @@
 import { spawn } from "node:child_process";
 import { closeSync, mkdirSync, openSync, readSync, fstatSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { getAgentDir, SHELL_COMMAND_ENV_VAR, type ShellConfig } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
 import { remoteScript, watched } from "../../remote/script.js";
 import { type Remote, sessionScript, shBinary, sshEnvironment } from "../../remote/ssh.js";
@@ -263,21 +263,19 @@ export interface Started {
 }
 
 /**
- * Runs [command] with [shell] in its own process group, writing stdout and stderr to [logPath]. A shell that takes the
- * command on stdin (`commandTransport: "stdin"`) gets it there. Throws when the process can't start.
+ * Runs [command] with [shell] in its own process group, writing stdout and stderr to [logPath]. The command reaches the
+ * shell the way its `commandTransport` says: after its args (the default), on stdin, or in [SHELL_COMMAND_ENV_VAR].
+ * Throws when the process can't start.
  */
-export function startProcess(
-  shell: { shell: string; args: string[]; commandTransport?: "argv" | "stdin" },
-  command: string,
-  cwd: string,
-  logPath: string,
-): Started {
+export function startProcess(shell: ShellConfig, command: string, cwd: string, logPath: string): Started {
   const log = openSync(logPath, "w");
   try {
-    const fromStdin = shell.commandTransport === "stdin";
-    const child = spawn(shell.shell, fromStdin ? shell.args : [...shell.args, command], {
+    const transport = shell.commandTransport ?? "argv";
+    const fromStdin = transport === "stdin";
+    const child = spawn(shell.shell, transport === "argv" ? [...shell.args, command] : shell.args, {
       cwd,
       detached: true,
+      env: transport === "env" ? { ...process.env, [SHELL_COMMAND_ENV_VAR]: command } : undefined,
       stdio: [fromStdin ? "pipe" : "ignore", log, log],
     });
     if (fromStdin) {
