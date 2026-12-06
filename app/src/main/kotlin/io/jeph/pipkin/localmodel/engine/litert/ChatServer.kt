@@ -193,7 +193,7 @@ internal class ChatServer(
    */
   private fun relay(events: ReplyEvents, reply: Reply, completion: Completion, stream: HttpResponse?): Throwable? {
     while (true) {
-      when (val event = events.queue.take()) {
+      when (val event: ReplyEvent = events.queue.take()) {
         ReplyEvent.HungUp -> throw IOException("The client hung up")
 
         is ReplyEvent.Piece -> {

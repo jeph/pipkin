@@ -89,7 +89,7 @@ class HelperProtocolTest {
   @Test
   fun silenceIsForeign() {
     val server = listen()
-    thread { server.accept().use { it.getInputStream().readBytes() } }
+    thread { server.accept().use { drain(it) } }
     assertSame(HelperProtocol.Handshake.Foreign, handshake(server.localPort, listOf(KEY)))
   }
 
@@ -158,7 +158,7 @@ class HelperProtocolTest {
     assertSame(HelperBridge.Reach.Rejected, HelperBridge.reach(listOf(OTHER_KEY), listOf(closed, fakeHelper(KEY) {})))
     assertSame(HelperBridge.Reach.Unreachable, HelperBridge.reach(listOf(KEY), listOf(closed)))
     val silent = listen()
-    thread { silent.accept().use { it.getInputStream().readBytes() } }
+    thread { silent.accept().use { drain(it) } }
     assertSame(HelperBridge.Reach.PortsTaken, HelperBridge.reach(listOf(KEY), listOf(silent.localPort)))
   }
 
@@ -168,6 +168,13 @@ class HelperProtocolTest {
   }
 
   private fun listen() = ServerSocket(0, 1, LOOPBACK).also { servers += it }
+
+  private fun drain(socket: Socket) {
+    val input = socket.getInputStream()
+    while (input.read() != -1) {
+      // Drain until the peer closes the connection.
+    }
+  }
 
   /** A helper holding [key] that runs [body] after a successful handshake, then waits for the client to close. */
   private fun fakeHelper(key: ByteArray, body: (FakeSession) -> Unit): Int {
