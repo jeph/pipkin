@@ -389,14 +389,14 @@ val llamaSources = tasks.register<LlamaSources>("llamaSources") {
   description = "Fetches llama.cpp, the KleidiAI kernels and the OpenCL headers for the local models' native build."
   urls.set(
     mapOf(
-      "llama.cpp" to "https://github.com/ggml-org/llama.cpp/archive/refs/tags/v1.1.0.tar.gz",
+      "llama.cpp" to "https://github.com/ggml-org/llama.cpp/archive/refs/tags/v1.1.1.tar.gz",
       "kleidiai" to "https://github.com/ARM-software/kleidiai/releases/download/v1.32.0/kleidiai-v1.32.0-src.tar.gz",
       "opencl-headers" to "https://github.com/KhronosGroup/OpenCL-Headers/archive/refs/tags/v2026.05.29.tar.gz",
     ),
   )
   sha256s.set(
     mapOf(
-      "llama.cpp" to "370603b8d973f4c02cd68ff2b815859c0f71878a57075cf2758015ceb7fc7990",
+      "llama.cpp" to "fc070bab744397dba8bff7caf1b14346ff6305418da6a456ac5b74e293e4ed7b",
       "kleidiai" to "a48d373e7c5d721a0aecbf5ddaf0bdf245bc8064e6b84086f13db0e102b553a6",
       "opencl-headers" to "d9e6c48357de5002da11ce45de600e0c3ffe6ab4f628a3b9fe2b38603161658a",
     ),
