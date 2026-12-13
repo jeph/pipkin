@@ -419,7 +419,7 @@ describe("rpc mode", () => {
   });
 
   it.each([
-    ["Pi's CLI script is missing", (target: Dirs) => rm(path.join(piDir(target), "dist/bundle/cli.js"))],
+    ["Pi's CLI script is missing", (target: Dirs) => rm(path.join(piDir(target), "dist/cli.js"))],
     ["an install was cut off", (target: Dirs) => writeFile(path.join(target.root, "pi/.pipkin-installing"), "")],
   ])("asks for a reinstall when %s, without starting Pi", async (_, damage) => {
     await damage(dirs);
@@ -484,9 +484,7 @@ describe("rpc mode", () => {
     expect(await open()).toMatchObject({ type: "ready", env: { SESSION_VAR: "rotated-secret" } });
   });
 
-  it("gives Pi a persistent V8 compile cache unless configured or disabled, and prepares jiti's cache folder", async () => {
-    const chunksDir = path.join(piDir(dirs), "dist/bundle/chunks");
-    await mkdir(chunksDir, { recursive: true });
+  it("gives Pi a persistent V8 compile cache unless configured or disabled", async () => {
     const startWith = async (extraEnv: Record<string, string>) => {
       const { run } = await startHost("rpc", dirs, { FAKE_PI_EXTRA_ENV: "NODE_COMPILE_CACHE", ...extraEnv });
       await run.next();
@@ -501,7 +499,6 @@ describe("rpc mode", () => {
       type: "ready",
       env: { NODE_COMPILE_CACHE: path.join(dirs.root, "compile-cache") },
     });
-    await expect(access(path.join(chunksDir, "node_modules"))).resolves.toBeUndefined();
 
     expect(await startWith({ NODE_COMPILE_CACHE: "/custom/cache" })).toMatchObject({
       type: "ready",

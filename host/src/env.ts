@@ -1,10 +1,9 @@
 import type * as PiModule from "@earendil-works/pi-coding-agent";
 import { constants } from "node:fs";
-import { access, mkdir, readFile, realpath } from "node:fs/promises";
+import { access, readFile, realpath } from "node:fs/promises";
 import os from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { isObject } from "./framing.js";
 
 export const PI_PACKAGE = "@earendil-works/pi-coding-agent";
 export const MIN_NODE_MAJOR = 22;
@@ -21,17 +20,6 @@ export function nodeVersionSupported(version: string): boolean {
 /** Persistent V8 compile cache under `$PIPKIN_ROOT`, surviving Termux wiping `$TMPDIR` when its service stops. */
 export function compileCacheDir(root: string): string {
   return join(root, "compile-cache");
-}
-
-/**
- * Pi's bundled `jiti` puts its transpilation cache in `../node_modules/.cache/jiti` next to the calling chunk when
- * that `node_modules` folder exists, otherwise in `$TMPDIR/jiti`, which Termux wipes on service stop. Creating that
- * folder keeps bundled and user extensions cached across restarts, and `npm ci` clears it on Pi upgrades.
- */
-export async function ensureJitiCacheDir(root: string): Promise<void> {
-  const chunksDir = join(piPackageDir(root), "dist", "bundle", "chunks");
-  if (!(await exists(chunksDir))) return;
-  await mkdir(join(chunksDir, "node_modules"), { recursive: true }).catch(() => undefined);
 }
 
 /** Values the Termux bootstrap exports before exec'ing node. */
@@ -79,14 +67,9 @@ export function piPackageDir(root: string): string {
   return join(root, "pi", "node_modules", PI_PACKAGE);
 }
 
-/** The pinned Pi's CLI script, from its manifest's `bin.pi`. */
-export async function piEntry(root: string): Promise<string> {
-  const dir = piPackageDir(root);
-  const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8")) as unknown;
-  const bin = isObject(manifest) ? manifest.bin : undefined;
-  const entry = typeof bin === "string" ? bin : isObject(bin) ? bin.pi : undefined;
-  if (typeof entry !== "string") throw new Error("Agent package.json has no bin.pi");
-  return join(dir, entry);
+/** Pi's bin.pi bundles older undici and ws. The unbundled CLI resolves the patched runtime packages instead. */
+export function piEntry(root: string): string {
+  return join(piPackageDir(root), "dist", "cli.js");
 }
 
 /**
@@ -100,8 +83,7 @@ export function piInstallingMarker(root: string): string {
 /** Whether the last install of the runtime finished and Pi's CLI script is still on disk. */
 export async function piInstallComplete(root: string): Promise<boolean> {
   if (await exists(piInstallingMarker(root))) return false;
-  const entry = await piEntry(root).catch(() => null);
-  return entry !== null && (await exists(entry));
+  return exists(piEntry(root));
 }
 
 function exists(path: string): Promise<boolean> {

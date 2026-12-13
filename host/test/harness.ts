@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { inject, onTestFinished } from "vitest";
 import { encodeLine, isObject, LineSplitter, type JsonObject } from "../src/framing.js";
 
-export const PI_VERSION = "1.8.0";
+export const PI_VERSION = "1.10.0";
 /** The runtime `pi/package.json` that `ensure` would have installed: Pi alone, no packages for extensions. */
 export const PACKAGE_JSON = runtimeManifest([]);
 const FAKE_PI = path.join(import.meta.dirname, "fixtures/fake-pi.mjs");
@@ -78,14 +78,14 @@ export async function writeRuntimeManifest(dirs: Dirs, packageJson = PACKAGE_JSO
 }
 
 /**
- * Installs fake-pi as the pinned Pi package, with Pi's real `bin.pi` layout. Its SDK entry offers Pi's real
+ * Installs fake-pi at the pinned Pi package's unbundled CLI path. Its SDK entry offers Pi's real
  * `SettingsManager`, which `rpc` uses to default the steering mode.
  */
 export async function installFakePi(dirs: Dirs, version = PI_VERSION): Promise<void> {
   const dir = piDir(dirs);
-  await mkdir(path.join(dir, "dist/bundle"), { recursive: true });
-  await writeFile(path.join(dir, "package.json"), JSON.stringify({ name: "@earendil-works/pi-coding-agent", version, bin: { pi: "dist/bundle/cli.js" } }));
-  await writeFile(path.join(dir, "dist/bundle/cli.js"), `import ${JSON.stringify(FAKE_PI)};\n`);
+  await mkdir(path.join(dir, "dist"), { recursive: true });
+  await writeFile(path.join(dir, "package.json"), JSON.stringify({ name: "@earendil-works/pi-coding-agent", version }));
+  await writeFile(path.join(dir, "dist/cli.js"), `import ${JSON.stringify(FAKE_PI)};\n`);
   const realSdk = pathToFileURL(path.join(await realpath(REAL_PI), "dist/index.js")).href;
   await writeFile(path.join(dir, "dist/index.js"), `export { SettingsManager } from ${JSON.stringify(realSdk)};\n`);
   await writeRuntimeManifest(dirs);

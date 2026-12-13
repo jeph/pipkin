@@ -11,7 +11,7 @@ import {
   HELLO_TOPIC,
   OutputMerger,
 } from "../channel.js";
-import { compileCacheDir, ensureJitiCacheDir, folderNotFound, HostError, installedPiVersion, loadPi, piEntry, piInstallComplete } from "../env.js";
+import { compileCacheDir, folderNotFound, HostError, installedPiVersion, loadPi, piEntry, piInstallComplete } from "../env.js";
 import { isObject } from "../framing.js";
 import type { ModeContext } from "../mode.js";
 import { nullableStringParam, stringParam } from "../params.js";
@@ -210,17 +210,15 @@ export async function rpc(ctx: ModeContext): Promise<void> {
     return;
   }
 
-  const [entry, settings, sessionEnv] = await Promise.all([
-    piEntry(ctx.env.root),
+  const [settings, sessionEnv] = await Promise.all([
     readGlobalSettings(ctx.env.configDir).then(async (loaded) => {
       await defaultSteeringToAll(ctx, loaded);
       return loaded;
     }),
     termuxSessionEnv(ctx.env),
     pipkinExtensions.some(({ name }) => name === WEB_ACCESS_EXTENSION) ? defaultWebToolsToEager(ctx.env.configDir) : Promise.resolve(),
-    ensureJitiCacheDir(ctx.env.root),
   ]);
-  const args = [entry, "--mode", "rpc"];
+  const args = [piEntry(ctx.env.root), "--mode", "rpc"];
   if (sessionPath !== null) args.push("--session", sessionPath);
   // Pi exits when two copies of one extension register the same tools, so pi-web-access from npm replaces Pipkin's copy.
   const replacedByNpm = userNpmPackages(settings).has(WEB_ACCESS_NPM_PACKAGE);

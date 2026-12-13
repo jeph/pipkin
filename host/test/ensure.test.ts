@@ -162,7 +162,7 @@ describe("ensure mode", () => {
     });
 
     it.each([
-      ["Pi's CLI script is missing", (target: Dirs) => rm(path.join(piDir(target), "dist/bundle/cli.js"))],
+      ["Pi's CLI script is missing", (target: Dirs) => rm(path.join(piDir(target), "dist/cli.js"))],
       ["an earlier install was cut off", (target: Dirs) => writeFile(path.join(target.root, "pi/.pipkin-installing"), "")],
     ])("installs again when %s, though the manifests match", async (_, damage) => {
       await damage(dirs);
@@ -266,15 +266,12 @@ describe("ensure mode", () => {
       expect(await npmRuns()).toBe(1);
     });
 
-    it("prepares jiti's cache folder and clears the V8 compile cache on reinstall", async () => {
-      const chunksDir = path.join(piDir(dirs), "dist/bundle/chunks");
-      await mkdir(chunksDir, { recursive: true });
+    it("clears the V8 compile cache on reinstall", async () => {
       const cacheDir = path.join(dirs.root, "compile-cache");
       await mkdir(cacheDir, { recursive: true });
       await writeFile(path.join(cacheDir, "stale"), "old");
 
       expect(await ensure()).toMatchObject({ ok: true });
-      expect(await readdir(chunksDir)).toContain("node_modules");
       expect(await readdir(cacheDir)).toContain("stale");
 
       expect(await ensureWithNpm({ reinstall: true })).toMatchObject({ ok: true });

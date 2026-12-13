@@ -23,7 +23,7 @@ export async function packageInstall(ctx: ModeContext): Promise<JsonObject> {
   // A restore swaps the configuration while it holds the lock, which would drop the settings Pi writes, and an
   // extension update runs npm in the same folder Pi installs into.
   if (await isConfigLocked(ctx.env)) throw configBusy();
-  const args = [await piEntry(ctx.env.root), "install", source];
+  const args = [piEntry(ctx.env.root), "install", source];
   const env = await termuxSessionEnv(ctx.env);
   let result = { code: null as number | null, lastLine: "" };
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {

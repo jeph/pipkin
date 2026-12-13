@@ -33,7 +33,7 @@ export async function updateExtensions(ctx: ModeContext): Promise<JsonObject> {
       ctx.conn.send({ type: "pipkin_progress", line });
     };
     const env = { ...(await termuxSessionEnv(ctx.env)), NPM_CONFIG_UPDATE_NOTIFIER: "false" };
-    const child = spawn(process.execPath, [await piEntry(ctx.env.root), "update", "--extensions"], {
+    const child = spawn(process.execPath, [piEntry(ctx.env.root), "update", "--extensions"], {
       cwd: ctx.env.home,
       env,
       detached: true,

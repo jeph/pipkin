@@ -1,8 +1,9 @@
-Pi 1.8.0 (https://github.com/earendil-works/pi), MIT License. The Pipkin remote extension, which runs a remote chat's tools over SSH, is adapted from Pi's SSH example extension (packages/coding-agent/examples/extensions/ssh.ts).
+Pi 1.10.0 (https://github.com/earendil-works/pi), MIT License. The Pipkin remote extension, which runs a remote chat's tools over SSH, is adapted from Pi's SSH example extension (packages/coding-agent/examples/extensions/ssh.ts).
 
 MIT License
 
 Copyright (c) 2025 Mario Zechner
+Copyright (c) 2026 Earendil Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
