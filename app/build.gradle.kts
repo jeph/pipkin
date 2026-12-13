@@ -543,7 +543,13 @@ dependencies {
   implementation("androidx.lifecycle:lifecycle-process:2.11.1")
   implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
   // Runs .litertlm models in the :inference process (localmodel/engine/litert).
-  implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
+  implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1") {
+    // LiteRT needs the interpreter interfaces in litert-api. Its optional model download providers use Play
+    // AI delivery and Guava futures, but Pipkin downloads models itself and passes a local file to LiteRT-LM.
+    exclude(group = "com.google.android.play", module = "ai-delivery")
+    exclude(group = "com.google.guava", module = "guava")
+    exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-guava")
+  }
   implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.46.0")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
   // Lint ranks the 0.1.0-20260909 main snapshot above alpha02 by name, but that snapshot is the older build.
