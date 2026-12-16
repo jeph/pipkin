@@ -6,9 +6,10 @@ name: Release
 #   build        runs ./gradlew check and builds the unsigned APK and app bundle, with read-only repository access and
 #                no secrets, so nothing the build runs, such as Gradle plugins or npm packages, can reach a key
 #   sign         signs the APK with the release key from the `release` environment, which only main can deploy to
+#   play-sign    signs the bundle with the Play upload key from the `play` environment, which only main can deploy to
+#   verify       checks the version and updater in both signed manifests before either release can go live
 #   publish      creates the GitHub release with the APK and its R8 mapping, the only job allowed to write to the
 #                repository
-#   play-sign    signs the bundle with the Play upload key from the `play` environment, which only main can deploy to
 #   play-upload  uploads the bundle to Google Play and releases it on the PLAY_TRACK track, the only job allowed to
 #                sign in to Google Cloud. It waits for the GitHub release, whose tag takes the version: Play keeping a
 #                version code the tag never took would let the next commit reuse it, and Play skip that commit's bundle
@@ -61,11 +62,12 @@ jobs:
       - name: Choose version
         id: version
         run: |
-          released=$(git tag --points-at HEAD --list 'v0.0.*' | sort -V | tail -n 1)
-          if [ -n "$released" ]; then
-            code=${released#v0.0.}
-          else
-            latest=$(git tag --list 'v0.0.*' | sed -n 's/^v0\.0\.\([0-9][0-9]*\)$/\1/p' | sort -n | tail -n 1)
+          latest_code() {
+            git tag --list 'v0.0.*' "$@" | sed -n 's/^v0\.0\.\([1-9][0-9]*\)$/\1/p' | sort -n | tail -n 1
+          }
+          code=$(latest_code --points-at HEAD)
+          if [ -z "$code" ]; then
+            latest=$(latest_code)
             code=$(( ${latest:-0} + 1 ))
           fi
           echo "Version 0.0.$code"
@@ -85,7 +87,7 @@ jobs:
       - name: Install Android SDK packages
         run: >-
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install
-          "platforms;android-37.0" "build-tools;$BUILD_TOOLS_VERSION" "ndk;30.0.16248370" "cmake;4.1.2" > /dev/null
+          "platforms;android-37.2" "build-tools;$BUILD_TOOLS_VERSION" "ndk;30.0.16248370" "cmake;4.1.2" > /dev/null
 
       # Releases start from a clean Gradle home, so a cache written by another branch's run can't reach them.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -99,25 +101,12 @@ jobs:
           -Ppipkin.versionName="$VERSION_NAME"
           -Ppipkin.versionCode="$VERSION_CODE"
 
-      # play-upload checks the bundle's version against the one Google Play reads from it.
-      - name: Verify APK version and distribution permissions
+      - name: Stage GitHub APK, GitHub mapping and Play bundle
         run: |
           mkdir dist
           cp app/build/outputs/apk/github/app-github-unsigned.apk dist/pipkin-unsigned.apk
           cp app/build/outputs/bundle/release/app-release.aab dist/pipkin-unsigned.aab
           gzip -9c app/build/outputs/mapping/github/mapping.txt > "dist/pipkin-v$VERSION_NAME-mapping.txt.gz"
-          badging=$("$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt2" dump badging dist/pipkin-unsigned.apk)
-          if ! grep -q "versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" <<< "$badging"; then
-            echo "The APK doesn't carry version $VERSION_NAME ($VERSION_CODE)" >&2
-            exit 1
-          fi
-          # The bundle's protobuf manifest stores permission names as UTF-8 strings.
-          permission=android.permission.REQUEST_INSTALL_PACKAGES
-          unzip -p dist/pipkin-unsigned.aab base/manifest/AndroidManifest.xml > dist/play-manifest.pb
-          if ! grep -Fq "$permission" <<< "$badging" || grep -aFq "$permission" dist/play-manifest.pb; then
-            echo "Only the GitHub APK should request permission to install updates" >&2
-            exit 1
-          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -138,7 +127,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mapping
-          path: dist/pipkin-v*-mapping.txt.gz
+          path: dist/pipkin-v${{ steps.version.outputs.name }}-mapping.txt.gz
           if-no-files-found: error
           retention-days: 7
 
@@ -181,13 +170,58 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-apk
-          path: dist/pipkin-v*.apk
+          path: dist/pipkin-v${{ env.VERSION_NAME }}.apk
           if-no-files-found: error
           retention-days: 7
 
+  verify:
+    name: Verify signed GitHub and Play builds
+    needs: [build, sign, play-sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      VERSION_NAME: ${{ needs.build.outputs.version-name }}
+      VERSION_CODE: ${{ needs.build.outputs.version-code }}
+      BUNDLETOOL: bundletool.jar
+    outputs:
+      apk-sha256: ${{ steps.verify.outputs.apk }}
+      aab-sha256: ${{ steps.verify.outputs.aab }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/verify-release.sh
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-apk
+          path: dist
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-aab
+          path: dist
+
+      - name: Install manifest tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libxml2-utils
+          curl -fsSL --retry 3 -o "$BUNDLETOOL" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $BUNDLETOOL" | sha256sum --check
+
+      - name: Check both manifests and record the exact files to publish
+        id: verify
+        run: |
+          scripts/verify-release.sh
+          echo "apk=$(sha256sum "dist/pipkin-v$VERSION_NAME.apk" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "aab=$(sha256sum "dist/pipkin-v$VERSION_NAME.aab" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+
   publish:
-    name: Publish
-    needs: [build, sign]
+    name: Publish GitHub APK
+    needs: [build, verify]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -210,23 +244,38 @@ jobs:
           name: mapping
           path: dist
 
-      - name: Write checksums
+      - name: Verify GitHub APK and write checksums
         working-directory: dist
-        run: sha256sum ./*.apk > SHA256SUMS
+        env:
+          APK_SHA256: ${{ needs.verify.outputs.apk-sha256 }}
+        run: |
+          echo "$APK_SHA256  pipkin-v$VERSION_NAME.apk" > SHA256SUMS
+          sha256sum --check SHA256SUMS
 
       # GitHub only offers build provenance attestations to private repositories on Enterprise plans.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         if: github.event.repository.visibility == 'public'
         with:
-          subject-path: dist/*.apk
+          subject-path: dist/pipkin-v${{ env.VERSION_NAME }}.apk
 
       - name: Publish release
         run: |
-          if gh release view "v$VERSION_NAME" > /dev/null 2>&1; then
-            echo "Release v$VERSION_NAME already exists"
-            exit 0
+          tag="v$VERSION_NAME"
+          # A delayed retry can find its original version already taken by a different commit.
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag")
+          if jq -e --arg ref "refs/tags/$tag" 'any(.ref == $ref)' <<< "$refs" >/dev/null; then
+            if [ "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" != "$GITHUB_SHA" ]; then
+              echo "$tag belongs to a different commit" >&2
+              exit 1
+            fi
+            if release=$(gh release view "$tag" --json assets,isDraft,isPrerelease); then
+              jq -e --arg apk "pipkin-$tag.apk" \
+                '(.isDraft or .isPrerelease | not) and any(.assets[]; .name == $apk)' <<< "$release" >/dev/null
+              echo "Release $tag already exists"
+              exit 0
+            fi
           fi
-          gh release create "v$VERSION_NAME" dist/*.apk dist/*-mapping.txt.gz dist/SHA256SUMS \
+          gh release create "$tag" "dist/pipkin-$tag.apk" "dist/pipkin-$tag-mapping.txt.gz" dist/SHA256SUMS \
             --title "Pipkin $VERSION_NAME" \
             --target "$GITHUB_SHA" \
             --generate-notes \
@@ -267,13 +316,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-aab
-          path: dist/pipkin-v*.aab
+          path: dist/pipkin-v${{ env.VERSION_NAME }}.aab
           if-no-files-found: error
           retention-days: 7
 
   play-upload:
     name: Release on Google Play
-    needs: [build, play-sign, publish]
+    needs: [build, verify, publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: play
@@ -294,6 +343,11 @@ jobs:
         with:
           name: signed-aab
           path: dist
+
+      - name: Verify Play bundle before signing in
+        env:
+          AAB_SHA256: ${{ needs.verify.outputs.aab-sha256 }}
+        run: echo "$AAB_SHA256  dist/pipkin-v$VERSION_NAME.aab" | sha256sum --check
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         id: google

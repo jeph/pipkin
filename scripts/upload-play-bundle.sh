@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Uploads a signed app bundle to Google Play and releases it to every user of one track, through one edit of the
-# Google Play Developer API. A bundle Play already has, as when a release is rerun, isn't uploaded again; the track
-# still gets it. .github/workflows/release.yml runs it in a job that holds the Play publishing credential and nothing
-# else.
+# Google Play Developer API. On a retry, only reuse a version code if Play has the exact signed bundle we verified.
+# .github/workflows/release.yml runs it in a job that holds the Play publishing credential and nothing else.
 #
 # Usage: upload-play-bundle.sh <signed.aab>
 #
@@ -46,21 +45,22 @@ play() {
 
 edit=$(play --request POST "$api/edits" | jq -r '.id')
 
-bundles=$(play "$api/edits/$edit/bundles")
-if jq -e --argjson code "$VERSION_CODE" '.bundles // [] | any(.versionCode == $code)' <<<"$bundles" >/dev/null; then
-  echo "Google Play already has version code $VERSION_CODE"
-else
+uploaded=$(play "$api/edits/$edit/bundles" | jq --argjson code "$VERSION_CODE" '.bundles[]? | select(.versionCode == $code)')
+if [ -z "$uploaded" ]; then
   uploaded=$(
     play --request POST \
       --header 'Content-Type: application/octet-stream' \
       --data-binary "@$bundle" \
       --max-time 1800 \
-      "$upload_api/edits/$edit/bundles?uploadType=media" | jq -r '.versionCode'
+      "$upload_api/edits/$edit/bundles?uploadType=media"
   )
-  if [ "$uploaded" != "$VERSION_CODE" ]; then
-    echo "The bundle carries version code $uploaded, not $VERSION_CODE" >&2
-    exit 1
-  fi
+fi
+
+digest=$(sha256sum "$bundle" | cut -d ' ' -f1)
+if ! jq -e --argjson code "$VERSION_CODE" --arg digest "$digest" \
+    '.versionCode == $code and .sha256 == $digest' <<<"$uploaded" >/dev/null; then
+  echo "Google Play's bundle does not match the verified version $VERSION_NAME ($VERSION_CODE) and SHA-256" >&2
+  exit 1
 fi
 
 jq -n --arg track "$PLAY_TRACK" --arg name "$VERSION_NAME" --arg code "$VERSION_CODE" \
