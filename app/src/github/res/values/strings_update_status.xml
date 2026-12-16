@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apk_update_channel">App updates</string>
+    <!-- %1$s is the new Pipkin version. -->
+    <string name="apk_update_title">Pipkin %1$s is available</string>
+    <string name="apk_update_message">Tap to see what’s new and install the update.</string>
+    <string name="apk_update_check_failed">Couldn’t check GitHub for updates. Check your connection and try again.</string>
+    <string name="apk_update_download_failed">Couldn’t download the update. Check your connection and available space.</string>
+    <string name="apk_update_unverified">Pipkin couldn’t verify this update. Check for a new release before trying again.</string>
+    <string name="apk_update_missing">The saved update is unavailable. Download it again.</string>
+    <string name="apk_update_blocked">Couldn’t open the Android installer. Check your device restrictions.</string>
+</resources>

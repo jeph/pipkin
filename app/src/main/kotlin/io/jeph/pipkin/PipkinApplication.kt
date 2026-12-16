@@ -1,12 +1,28 @@
 package io.jeph.pipkin
 
 import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.Composable
 import io.jeph.pipkin.ui.theme.LauncherIcon
 import io.jeph.pipkin.ui.theme.PipkinFonts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class PipkinApplication : Application() {
+/** Only the standalone APK supplies these entry points. */
+internal interface AppUpdates {
+  @Composable
+  fun SettingsRow()
+
+  @Composable
+  fun Badge()
+
+  @Composable
+  fun Announcement()
+}
+
+internal val Context.appUpdates: AppUpdates? get() = applicationContext as? AppUpdates
+
+open class PipkinApplication : Application() {
   internal lateinit var graph: AppGraph
     private set
 

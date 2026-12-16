@@ -3,6 +3,7 @@ package io.jeph.pipkin.ui.sidebar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.jeph.pipkin.R
 import io.jeph.pipkin.appGraph
+import io.jeph.pipkin.appUpdates
 import io.jeph.pipkin.host.TermuxWaker
 import io.jeph.pipkin.ui.components.HeaderButton
 import io.jeph.pipkin.ui.components.StatusDot
@@ -51,12 +53,15 @@ internal fun SidebarFooter(onOpenArchive: () -> Unit, onOpenSettings: () -> Unit
       onClick = onOpenArchive,
       filled = true,
     )
-    HeaderButton(
-      icon = R.drawable.ic_lucide_settings,
-      contentDescription = stringResource(R.string.shell_settings),
-      onClick = onOpenSettings,
-      filled = true,
-    )
+    Box(contentAlignment = Alignment.TopEnd) {
+      HeaderButton(
+        icon = R.drawable.ic_lucide_settings,
+        contentDescription = stringResource(R.string.shell_settings),
+        onClick = onOpenSettings,
+        filled = true,
+      )
+      LocalContext.current.appUpdates?.Badge()
+    }
   }
 }
 

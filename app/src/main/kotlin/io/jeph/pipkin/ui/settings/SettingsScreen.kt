@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.jeph.pipkin.AppGraph
 import io.jeph.pipkin.R
 import io.jeph.pipkin.appGraph
+import io.jeph.pipkin.appUpdates
 import io.jeph.pipkin.data.AccountRepository
 import io.jeph.pipkin.data.BundledExtension
 import io.jeph.pipkin.data.PiExtensionUpdate
@@ -313,6 +314,7 @@ private fun AboutSection(onOpenLicenses: () -> Unit) {
   SettingsSection(title = stringResource(R.string.settings_section_about)) {
     SettingsRow(title = stringResource(R.string.settings_version)) { SettingsValue(version) }
     SettingsDivider()
+    context.appUpdates?.SettingsRow()
     SettingsRow(title = stringResource(R.string.settings_licenses), onClick = onOpenLicenses) {
       Chevron()
     }

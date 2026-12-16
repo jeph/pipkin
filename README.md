@@ -112,6 +112,12 @@ between the two without losing your chats or settings.
 your phone and open it to install. Android asks you to allow installs from your browser or file
 manager the first time. Later releases install over it as updates and keep your chats and settings.
 
+The APK checks GitHub daily and downloads updates on unmetered Wi-Fi. Tap the update notice to see
+what changed, then tap **Install** and confirm with Android. The first time, allow installs from
+Pipkin and tap **Install** again. In **Settings → About → App updates** you can check manually,
+download on another network, or turn off automatic checks or downloads. Google Play handles updates
+for the Play version.
+
 Each release also lists the APK's SHA-256 checksum in `SHA256SUMS`, and you can confirm that GitHub
 Actions built it from this repository with the [GitHub CLI](https://cli.github.com):
 

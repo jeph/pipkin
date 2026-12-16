@@ -95,20 +95,27 @@ jobs:
       # check covers ktlint, detekt, Android lint, the unit tests and the host's checks; any failure stops the release.
       - name: Check and build
         run: >-
-          ./gradlew check :app:assembleRelease :app:bundleRelease
+          ./gradlew check :app:assembleGithub :app:bundleRelease
           -Ppipkin.versionName="$VERSION_NAME"
           -Ppipkin.versionCode="$VERSION_CODE"
 
       # play-upload checks the bundle's version against the one Google Play reads from it.
-      - name: Verify APK version
+      - name: Verify APK version and distribution permissions
         run: |
           mkdir dist
-          cp app/build/outputs/apk/release/app-release-unsigned.apk dist/pipkin-unsigned.apk
+          cp app/build/outputs/apk/github/app-github-unsigned.apk dist/pipkin-unsigned.apk
           cp app/build/outputs/bundle/release/app-release.aab dist/pipkin-unsigned.aab
-          gzip -9c app/build/outputs/mapping/release/mapping.txt > "dist/pipkin-v$VERSION_NAME-mapping.txt.gz"
+          gzip -9c app/build/outputs/mapping/github/mapping.txt > "dist/pipkin-v$VERSION_NAME-mapping.txt.gz"
           badging=$("$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt2" dump badging dist/pipkin-unsigned.apk)
           if ! grep -q "versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" <<< "$badging"; then
             echo "The APK doesn't carry version $VERSION_NAME ($VERSION_CODE)" >&2
+            exit 1
+          fi
+          # The bundle's protobuf manifest stores permission names as UTF-8 strings.
+          permission=android.permission.REQUEST_INSTALL_PACKAGES
+          unzip -p dist/pipkin-unsigned.aab base/manifest/AndroidManifest.xml > dist/play-manifest.pb
+          if ! grep -Fq "$permission" <<< "$badging" || grep -aFq "$permission" dist/play-manifest.pb; then
+            echo "Only the GitHub APK should request permission to install updates" >&2
             exit 1
           fi
 

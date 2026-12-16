@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HostTestBuilder
 import java.net.URI
 import java.security.MessageDigest
 import javax.inject.Inject
@@ -467,14 +468,20 @@ android {
       applicationIdSuffix = ".debug"
     }
     // Google Play requires at least 25% shrinking, optimization and obfuscation of apps with over 10 MB of DEX code.
-    // Only the release is minified, so test that build on an emulator before cutting a release (AGENTS.md).
+    // Both distributions are minified. The release bundle goes to Google Play.
     release {
       isMinifyEnabled = true
       isShrinkResources = true
       // LiteRT-LM's AAR ships no consumer rules, and its native code calls back into its Kotlin classes by name.
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "litertlm-rules.pro")
     }
+    // Only the standalone APK includes the updater and its install permission.
+    create("github") {
+      initWith(getByName("release"))
+      matchingFallbacks += "release"
+    }
   }
+  sourceSets.getByName("github").kotlin.directories.add("src/release/kotlin")
 
   // Production classes log through android.util.Log, whose JVM stub otherwise throws in unit tests.
   testOptions { unitTests.isReturnDefaultValues = true }
@@ -486,6 +493,9 @@ android {
 }
 
 androidComponents {
+  beforeVariants(selector().withBuildType("github")) { variant ->
+    variant.hostTests.getValue(HostTestBuilder.UNIT_TEST_TYPE).enable = true
+  }
   onVariants { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(hostBuild, HostBundle::outputDir)
     variant.sources.assets?.addGeneratedSourceDirectory(syntaxSources, SyntaxSources::assetsDir)
@@ -518,21 +528,20 @@ tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
   }
 }
 
-// The debug variant's tasks rather than detektMain and detektTest, so that src/debug is checked too. The variant's
-// classpath lacks the Java that AIDL generates for the :inference process's binder, which kotlinc compiles from source,
-// so detektDebug also gets javac's classes; without them it can't resolve InferenceProcess and InferenceService. The
-// plugin sets the libraries as a convention, which adding to would drop, so this sets the plugin's entries again.
-tasks.withType<dev.detekt.gradle.Detekt>().named { it == "detektDebug" }.configureEach {
-  val kotlinCompile = tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileDebugKotlin")
-  libraries.setFrom(
-    kotlinCompile.map { it.destinationDirectory },
-    kotlinCompile.map { it.libraries },
-    tasks.named("compileDebugJavaWithJavac"),
-  )
+// Check both sets of variant-specific sources. Include javac's output for the generated AIDL binder classes.
+for (variant in listOf("Debug", "Github")) {
+  tasks.withType<dev.detekt.gradle.Detekt>().named { it == "detekt$variant" }.configureEach {
+    val kotlinCompile = tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compile${variant}Kotlin")
+    libraries.setFrom(
+      kotlinCompile.map { it.destinationDirectory },
+      kotlinCompile.map { it.libraries },
+      tasks.named("compile${variant}JavaWithJavac"),
+    )
+  }
 }
 
 tasks.named("check") {
-  dependsOn("detektDebug", "detektDebugUnitTest", hostCheck)
+  dependsOn("detektDebug", "detektDebugUnitTest", "detektGithub", "detektGithubUnitTest", "lintGithub", hostCheck)
 }
 
 dependencies {

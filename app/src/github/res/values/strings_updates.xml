@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates_title">App updates</string>
+    <!-- %1$s: the version of Pipkin installed on this phone. -->
+    <string name="updates_installed">Pipkin %1$s installed</string>
+    <!-- %1$s: the installed version, when the last check found no newer release. -->
+    <string name="updates_current">Pipkin %1$s is up to date</string>
+    <string name="updates_never_checked">No checks yet</string>
+    <!-- %1$s: the local date and time of the last update check. -->
+    <string name="updates_last_checked">Last checked %1$s</string>
+    <string name="updates_check">Check now</string>
+    <!-- %1$s: the time left until another manual check is allowed, such as 01:15. -->
+    <string name="updates_check_in">Check in %1$s</string>
+    <string name="updates_checking">Checking for updates…</string>
+
+    <!-- %1$s: the newer version of Pipkin available on GitHub. -->
+    <string name="updates_available">Pipkin %1$s is available</string>
+    <!-- %1$s: the version downloaded and verified on this phone. -->
+    <string name="updates_ready">Pipkin %1$s is ready to install</string>
+    <string name="updates_view">View</string>
+    <string name="updates_dismiss">Dismiss</string>
+    <string name="updates_download">Download</string>
+    <!-- %1$s: the percentage downloaded, such as 35%. %2$s: the total download size, such as 48 MB. -->
+    <string name="updates_downloading">Downloading… %1$s of %2$s</string>
+    <string name="updates_verifying">Verifying update…</string>
+    <string name="updates_install">Install</string>
+    <string name="updates_permission">Tap Install to open Android settings. Allow Pipkin to install apps, then come back and tap Install again.</string>
+    <string name="updates_notes">Release notes</string>
+
+    <string name="updates_automatic">Automatic updates</string>
+    <string name="updates_checks">Check for updates</string>
+    <string name="updates_checks_summary">Check GitHub once a day</string>
+    <string name="updates_downloads">Download automatically</string>
+    <string name="updates_downloads_summary">Only on unmetered Wi-Fi</string>
+    <string name="updates_manual_summary">You can download updates manually on any network, including mobile data. You choose when to install them.</string>
+</resources>

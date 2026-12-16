@@ -20,6 +20,14 @@ Setup takes a few minutes, and Pipkin does most of it for you. It checks off eac
 
 Install Pipkin from [Google Play](https://play.google.com/store/apps/details?id=io.jeph.pipkin) for automatic updates, or [download the latest APK](https://github.com/jeph/pipkin/releases/latest) from the releases page on your phone and open it to install. When installing the APK directly, Android asks you to allow installs from your browser or file manager the first time. Google Play and GitHub releases use the same signing key, so updates from either install over the other and keep your chats and settings.
 
+### Update the GitHub APK
+
+Pipkin checks GitHub daily and downloads a new version when you’re on unmetered Wi-Fi. Tap the notification or **View** in Pipkin to read the release notes. If you dismiss the message, a dot on **Settings** marks the available update.
+
+Tap **Install** when you’re ready. The first time, Android may ask you to allow installs from Pipkin. Turn that on, return to Pipkin and tap **Install** again. Android asks you to confirm each update.
+
+Open **Settings → About → App updates** to turn off daily checks or automatic downloads, check manually once a minute, or download over mobile data. If you installed Pipkin from Google Play, Play handles updates and this page won’t appear.
+
 ### Build from source
 
 With the Android SDK set up and your phone connected over `adb`, run:

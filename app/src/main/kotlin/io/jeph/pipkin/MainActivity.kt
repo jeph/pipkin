@@ -165,6 +165,7 @@ private fun PipkinApp(graph: AppGraph, requestedChat: MutableStateFlow<ChatLocat
       shown = stack.last() == Destination.Main && !sidePanelOpen,
       onOpen = { requestedChat.value = it },
     ) { WakingPill() }
+    if (stack.last() == Destination.Main && !sidePanelOpen) LocalContext.current.appUpdates?.Announcement()
   }
 }
 
