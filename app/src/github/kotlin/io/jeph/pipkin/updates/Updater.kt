@@ -1,14 +1,11 @@
 package io.jeph.pipkin.updates
 
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import io.jeph.pipkin.R
-import java.io.File
 import java.io.IOException
 import java.io.InterruptedIOException
 import kotlinx.coroutines.CoroutineScope
@@ -22,10 +19,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
-internal class UpdateProvider : FileProvider()
-
 /** One operation at a time across the settings page and both jobs. Only the main thread publishes state. */
 internal class Updater(private val app: Context, private val scope: CoroutineScope) {
+  val installer = ApkInstaller(app)
   private val store = UpdateStore(app)
   private val schedule = UpdateSchedule(app)
   private val notice = UpdateNotice(app)
@@ -132,15 +128,10 @@ internal class Updater(private val app: Context, private val scope: CoroutineSco
     operate(UpdatePhase.VERIFYING, null) {
       val apk = store.apk(release)
       withContext(Dispatchers.IO) { release.verify(app, apk) }
-      if (context is Activity && context.hasWindowFocus()) open(context, installer(apk))
+      current = current.copy(phase = UpdatePhase.INSTALLING)
+      val error = installer.install(apk)
+      current = current.copy(error = error)
     }
-  }
-
-  private fun installer(apk: File): Intent {
-    val uri = FileProvider.getUriForFile(app, "${app.packageName}.updates", apk)
-    return Intent(Intent.ACTION_VIEW)
-      .setDataAndType(uri, "application/vnd.android.package-archive")
-      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
   }
 
   private fun open(context: Context, intent: Intent) {

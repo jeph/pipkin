@@ -8,11 +8,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import io.jeph.pipkin.AppUpdates
 import io.jeph.pipkin.PipkinApplication
 import io.jeph.pipkin.appGraph
 import io.jeph.pipkin.ui.theme.PipkinTheme
+import kotlinx.coroutines.launch
 
 internal class ApkApplication :
   PipkinApplication(),
@@ -47,6 +51,9 @@ internal class UpdateActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     val updater = (application as ApkApplication).updater
+    lifecycleScope.launch {
+      repeatOnLifecycle(Lifecycle.State.RESUMED) { updater.installer.showConfirmation(this@UpdateActivity) }
+    }
     setContent {
       val theme by appGraph.preferences.theme.collectAsStateWithLifecycle()
       PipkinTheme(theme) { UpdateScreen(updater, onBack = ::finish) }

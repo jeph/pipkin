@@ -8,5 +8,7 @@
     <string name="apk_update_download_failed">Couldn’t download the update. Check your connection and available space.</string>
     <string name="apk_update_unverified">Pipkin couldn’t verify this update. Check for a new release before trying again.</string>
     <string name="apk_update_missing">The saved update is unavailable. Download it again.</string>
+    <string name="apk_update_installing">Installing update…</string>
+    <string name="apk_update_install_failed">Android couldn’t install the update. Check available storage and try again.</string>
     <string name="apk_update_blocked">Couldn’t open the Android installer. Check your device restrictions.</string>
 </resources>

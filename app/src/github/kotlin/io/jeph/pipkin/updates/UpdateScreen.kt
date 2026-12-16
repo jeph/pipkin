@@ -187,11 +187,14 @@ private fun ReleaseSection(release: GitHubRelease, state: UpdateState, updater: 
 
     UpdatePhase.VERIFYING -> stringResource(R.string.updates_verifying)
 
+    UpdatePhase.INSTALLING -> stringResource(R.string.apk_update_installing)
+
     UpdatePhase.CHECKING, UpdatePhase.IDLE -> size
   }
+  val installing = state.phase == UpdatePhase.VERIFYING || state.phase == UpdatePhase.INSTALLING
   SettingsSection(title = null) {
     SettingsRow(title = releaseSummary(release, state.ready), subtitle = detail) {
-      if (state.phase == UpdatePhase.VERIFYING) SimmeringPot()
+      if (installing) SimmeringPot()
     }
     val inset = Modifier.fillMaxWidth().padding(start = spacing.s16, end = spacing.s16, bottom = spacing.s12)
     if (state.phase == UpdatePhase.DOWNLOADING) {
@@ -202,7 +205,7 @@ private fun ReleaseSection(release: GitHubRelease, state: UpdateState, updater: 
         trackColor = pipkinColors.surface3,
         drawStopIndicator = {},
       )
-    } else if (state.phase != UpdatePhase.VERIFYING) {
+    } else if (!installing) {
       if (state.ready) InstallPermission()
       PillButton(
         label = stringResource(if (state.ready) R.string.updates_install else R.string.updates_download),

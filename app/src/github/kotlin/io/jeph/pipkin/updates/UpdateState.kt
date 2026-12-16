@@ -6,7 +6,7 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-internal enum class UpdatePhase { IDLE, CHECKING, DOWNLOADING, VERIFYING }
+internal enum class UpdatePhase { IDLE, CHECKING, DOWNLOADING, VERIFYING, INSTALLING }
 
 internal data class UpdateState(
   val installed: String,
