@@ -162,8 +162,8 @@ class SyntaxSource(val name: String, val url: String, val sha256: String)
 val syntaxSourcePins = listOf(
   SyntaxSource(
     "tree-sitter",
-    "https://github.com/tree-sitter/tree-sitter/archive/refs/tags/v0.27.2.tar.gz",
-    "356528363bf7fbad12a2cfeb5a2678c0118ef886a4d69ad9a379db5fdef0735f",
+    "https://github.com/tree-sitter/tree-sitter/archive/refs/tags/v0.27.3.tar.gz",
+    "4aa0c32f52ea3088a26e96caded6c663ff8f10069a0e11011f15f320c0e0e0d7",
   ),
   SyntaxSource(
     "bash",
@@ -182,8 +182,8 @@ val syntaxSourcePins = listOf(
   ),
   SyntaxSource(
     "c-sharp",
-    "https://github.com/tree-sitter/tree-sitter-c-sharp/releases/download/v0.24.0/tree-sitter-c-sharp.tar.gz",
-    "f916b4014ba2ae21c536177a95dde75b0553fd4740718c79dda7057e44fc5f58",
+    "https://github.com/tree-sitter/tree-sitter-c-sharp/releases/download/v0.25.0/tree-sitter-c-sharp.tar.gz",
+    "fa18065b038361eff9f2d2c4101f1cea7a4580d1feb3ea2f96db251e54da8001",
   ),
   SyntaxSource(
     "cpp",
@@ -252,8 +252,8 @@ val syntaxSourcePins = listOf(
   ),
   SyntaxSource(
     "perl",
-    "https://github.com/tree-sitter-perl/tree-sitter-perl/releases/download/v2.1.2/tree-sitter-perl.tar.gz",
-    "dd9733b1c6345dcbc1f00d513667b6611ecf0ce48484c9d79135f66242abfb47",
+    "https://github.com/tree-sitter-perl/tree-sitter-perl/releases/download/v2.1.4/tree-sitter-perl.tar.gz",
+    "065a624bc5aee0371f5bd3d2b59eae323602e2a35ef121a1731084ba1dcbe524",
   ),
   SyntaxSource(
     "php",
@@ -390,15 +390,15 @@ val llamaSources = tasks.register<LlamaSources>("llamaSources") {
   description = "Fetches llama.cpp, the KleidiAI kernels and the OpenCL headers for the local models' native build."
   urls.set(
     mapOf(
-      "llama.cpp" to "https://github.com/ggml-org/llama.cpp/archive/refs/tags/v1.1.1.tar.gz",
-      "kleidiai" to "https://github.com/ARM-software/kleidiai/releases/download/v1.32.0/kleidiai-v1.32.0-src.tar.gz",
+      "llama.cpp" to "https://github.com/ggml-org/llama.cpp/archive/refs/tags/v1.2.0.tar.gz",
+      "kleidiai" to "https://github.com/ARM-software/kleidiai/releases/download/v1.35.0/kleidiai-v1.35.0-src.tar.gz",
       "opencl-headers" to "https://github.com/KhronosGroup/OpenCL-Headers/archive/refs/tags/v2026.05.29.tar.gz",
     ),
   )
   sha256s.set(
     mapOf(
-      "llama.cpp" to "fc070bab744397dba8bff7caf1b14346ff6305418da6a456ac5b74e293e4ed7b",
-      "kleidiai" to "a48d373e7c5d721a0aecbf5ddaf0bdf245bc8064e6b84086f13db0e102b553a6",
+      "llama.cpp" to "37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895",
+      "kleidiai" to "a1ca7896d8f44dc3ef33ba23cbd41085733f0fdae50a02b057e0ce9a3aaf00d2",
       "opencl-headers" to "d9e6c48357de5002da11ce45de600e0c3ffe6ab4f628a3b9fe2b38603161658a",
     ),
   )
@@ -546,13 +546,13 @@ tasks.named("check") {
 
 dependencies {
   implementation(platform("androidx.compose:compose-bom:2026.12.00"))
-  implementation("androidx.activity:activity-compose:1.13.0")
+  implementation("androidx.activity:activity-compose:1.13.1")
   implementation("androidx.compose.material3:material3")
-  implementation("androidx.core:core-ktx:1.19.1")
+  implementation("androidx.core:core-ktx:1.20.0")
   implementation("androidx.lifecycle:lifecycle-process:2.11.1")
   implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
   // Runs .litertlm models in the :inference process (localmodel/engine/litert).
-  implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1") {
+  implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0") {
     // LiteRT needs the interpreter interfaces in litert-api. Its optional model download providers use Play
     // AI delivery and Guava futures, but Pipkin downloads models itself and passes a local file to LiteRT-LM.
     exclude(group = "com.google.android.play", module = "ai-delivery")
