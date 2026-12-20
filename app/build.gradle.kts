@@ -531,6 +531,8 @@ tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
 // Check both sets of variant-specific sources. Include javac's output for the generated AIDL binder classes.
 for (variant in listOf("Debug", "Github")) {
   tasks.withType<dev.detekt.gradle.Detekt>().named { it == "detekt$variant" }.configureEach {
+    // Detekt's Kotlin compiler classpath now includes the generated resource classes; make that producer explicit.
+    dependsOn("process${variant}Resources")
     val kotlinCompile = tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compile${variant}Kotlin")
     libraries.setFrom(
       kotlinCompile.map { it.destinationDirectory },
