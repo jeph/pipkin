@@ -1,3 +1,5 @@
 overrides:
   # SVGO 4.1.0, which Astro uses, and its css-select still ask for css-what 7, which has no patched release.
   css-what: 8.1.0
+  # SVGO's css-select 6 asks for domutils 3, which has no patched release.
+  domutils: 4.1.2
